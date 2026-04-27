@@ -1,0 +1,108 @@
+version: "3.9"
+
+services:
+  campaign-management:
+    build: ./campaign-management-service
+    container_name: preventhub-campaign
+    ports:
+      - "8001:8000"
+    env_file: .env
+    volumes:
+      - campaign-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - preventhub-net
+
+  risk-stratification:
+    build: ./risk-stratification-service
+    container_name: preventhub-risk
+    ports:
+      - "8002:8000"
+    env_file: .env
+    volumes:
+      - risk-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - preventhub-net
+
+  engagement-tracking:
+    build: ./engagement-tracking-service
+    container_name: preventhub-engagement
+    ports:
+      - "8003:8000"
+    env_file: .env
+    volumes:
+      - engagement-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - preventhub-net
+
+  impact-analytics:
+    build: ./impact-analytics-service
+    container_name: preventhub-impact
+    ports:
+      - "8004:8000"
+    env_file: .env
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - preventhub-net
+    depends_on:
+      campaign-management:
+        condition: service_healthy
+      engagement-tracking:
+        condition: service_healthy
+
+  communication:
+    build: ./communication-service
+    container_name: preventhub-communication
+    ports:
+      - "8005:8000"
+    env_file: .env
+    volumes:
+      - communication-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - preventhub-net
+    depends_on:
+      engagement-tracking:
+        condition: service_healthy
+
+volumes:
+  campaign-data:
+  risk-data:
+  engagement-data:
+  communication-data:
+
+networks:
+  preventhub-net:
+    driver: bridge
